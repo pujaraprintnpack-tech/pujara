@@ -1,5 +1,5 @@
 import express from "express";
-import pool from "./config/db.js";
+import db from "./config/db.js";
 import dotenv from "dotenv";
 import middleware from "./middleware/middleware.js";
 import userRoutes from "./modules/v1/user/user-routes.js";
@@ -42,9 +42,7 @@ app.use("/api/v1/user/", aboutRoutes);
 // Test database connection
 async function testDbConnection() {
   try {
-    const connection = await pool.getConnection();
-    await connection.ping();
-    connection.release();
+    await db.query("SELECT 1");
     console.log("✓ Database connection established successfully");
     return true;
   } catch (error) {
@@ -73,5 +71,3 @@ async function startServer() {
 }
 
 startServer();
-
- 

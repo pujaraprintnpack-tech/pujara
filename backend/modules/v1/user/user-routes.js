@@ -59,7 +59,7 @@ router.get("/social-links", async (req, res) => {
             `SELECT id, platform, url, sort_order
              FROM social_links
              WHERE is_active = 1 AND is_delete = 0
-             ORDER BY sort_order ASC`,
+             ORDER BY sort_order ASC, id ASC`,
             [],
         );
 
@@ -91,7 +91,7 @@ router.get("/service-categories", async (req, res) => {
             `SELECT id, name, slug, description, image_url, sort_order
              FROM service_categories
              WHERE is_active = 1 AND is_delete = 0
-             ORDER BY sort_order ASC`,
+             ORDER BY sort_order ASC, id ASC`,
             [],
         );
 
@@ -152,7 +152,7 @@ router.get("/services", async (req, res) => {
              FROM services s
              JOIN service_categories c ON c.id = s.category_id
              WHERE ${whereClause}
-             ORDER BY s.sort_order ASC
+             ORDER BY s.sort_order ASC, s.id ASC
              LIMIT ? OFFSET ?`,
             [...params, limit, offset],
         );
@@ -269,7 +269,7 @@ router.get("/testimonials", async (req, res) => {
                     client_image_url, is_company_public, is_featured, sort_order
              FROM testimonials
              WHERE ${whereClause}
-             ORDER BY sort_order ASC
+             ORDER BY sort_order ASC, id ASC
              LIMIT ? OFFSET ?`,
             [...params, limit, offset],
         );
@@ -308,7 +308,7 @@ router.get("/blog-categories", async (req, res) => {
             `SELECT id, name, slug, description, sort_order
              FROM blog_categories
              WHERE is_active = 1 AND is_delete = 0
-             ORDER BY sort_order ASC`,
+             ORDER BY sort_order ASC, id ASC`,
             [],
         );
 
@@ -353,7 +353,7 @@ router.get("/blogs", async (req, res) => {
             conditions.push("b.is_featured = 1");
         }
         if (search) {
-            conditions.push("(b.title LIKE ? OR b.excerpt LIKE ?)");
+            conditions.push("(b.title ILIKE ? OR b.excerpt ILIKE ?)");
             params.push(`%${search}%`, `%${search}%`);
         }
 
@@ -375,7 +375,7 @@ router.get("/blogs", async (req, res) => {
              FROM blogs b
              LEFT JOIN blog_categories c ON c.id = b.category_id
              WHERE ${whereClause}
-             ORDER BY b.published_at DESC
+             ORDER BY b.published_at DESC, b.id DESC
              LIMIT ? OFFSET ?`,
             [...params, limit, offset],
         );
@@ -479,7 +479,7 @@ router.get("/machines", async (req, res) => {
             `SELECT id, name, slug, machine_type, short_description, featured_image_url, is_featured, sort_order
              FROM machines
              WHERE ${whereClause}
-             ORDER BY sort_order ASC
+             ORDER BY sort_order ASC, id ASC
              LIMIT ? OFFSET ?`,
             [...params, limit, offset],
         );
@@ -600,16 +600,17 @@ router.post("/contact", async (req, res) => {
         const ip = (req.headers["x-forwarded-for"] || req.ip || "").toString().split(",")[0].trim();
         const ipHash = ip ? crypto.createHash("sha256").update(ip).digest("hex") : null;
 
-        const [result] = await db.query(
+        const [[enquiry]] = await db.query(
             `INSERT INTO contact_enquiries (name, email, phone, company, subject, message, ip_hash, is_read, is_delete)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)`,
+             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0)
+             RETURNING id`,
             [name, email, phone || null, company || null, subject || null, message, ipHash],
         );
 
         let notificationSent = false;
         try {
             const notifyEmail = process.env.CONTACT_NOTIFY_EMAIL || process.env.MAIL_FROM || process.env.SMTP_USER;
-            const template = createEnquiryMailTemplate({ id: result.insertId, name, email, phone, company, subject, message });
+            const template = createEnquiryMailTemplate({ id: enquiry.id, name, email, phone, company, subject, message });
             await common.sendEnquiryMail({
                 toEmail: notifyEmail,
                 replyTo: { name, address: email },
@@ -619,7 +620,7 @@ router.post("/contact", async (req, res) => {
             });
             notificationSent = true;
         } catch (mailError) {
-            console.error("Contact enquiry notification failed", { enquiryId: result.insertId, code: mailError.code || "MAIL_ERROR" });
+            console.error("Contact enquiry notification failed", { enquiryId: enquiry.id, code: mailError.code || "MAIL_ERROR" });
         }
 
         return middleware.sendResponse(
@@ -627,7 +628,7 @@ router.post("/contact", async (req, res) => {
             Codes.SUCCESS,
             Codes.RESPONSE_SUCCESS,
             "Your enquiry has been submitted successfully",
-            { id: result.insertId, notification_sent: notificationSent },
+            { id: enquiry.id, notification_sent: notificationSent },
         );
     } catch (error) {
         console.error("Submit contact enquiry error:", error);

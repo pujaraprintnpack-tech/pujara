@@ -32,7 +32,7 @@ export async function getPortfolioCategories(req, res) {
             `SELECT id, name, slug, description, sort_order
              FROM portfolio_categories
              WHERE is_active = 1 AND is_delete = 0
-             ORDER BY sort_order ASC`,
+             ORDER BY sort_order ASC, id ASC`,
             [],
         );
 
@@ -94,7 +94,7 @@ export async function getPortfolio(req, res) {
              FROM portfolio p
              JOIN portfolio_categories c ON c.id = p.category_id
              WHERE ${whereClause}
-             ORDER BY p.sort_order ASC
+             ORDER BY p.sort_order ASC, p.id ASC
              LIMIT ? OFFSET ?`,
             [...params, limit, offset],
         );
@@ -168,7 +168,7 @@ export async function getPortfolioBySlug(req, res) {
             `SELECT id, image_url, alt_text, caption, sort_order
              FROM portfolio_images
              WHERE portfolio_id = ? AND is_active = 1 AND is_delete = 0
-             ORDER BY sort_order ASC`,
+             ORDER BY sort_order ASC, id ASC`,
             [portfolio.id],
         );
 

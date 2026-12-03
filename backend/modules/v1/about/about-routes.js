@@ -103,7 +103,7 @@ router.get("/about/clients", async (req, res) => {
              FROM testimonials
              WHERE is_company_public = 1 AND is_active = 1 AND is_delete = 0
                    AND client_image_url IS NOT NULL AND client_image_url <> ''
-             ORDER BY sort_order ASC
+             ORDER BY sort_order ASC, id ASC
              LIMIT 20`,
             [],
         );

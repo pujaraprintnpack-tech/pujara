@@ -9,6 +9,7 @@ frontend/tsconfig.tsbuildinfo
 # Env files with real secrets (keep .env.example)
 .env
 .env.local
+.env.live
 .env.*.local
 !.env.example
 
@@ -26,7 +27,9 @@ backend/seeds/
 # Database dumps — may contain password hashes and customer PII, never commit
 *.sql
 !backend/insert-flex-vinyl-machines.sql
+!backend/db/schema.sql
 
 # OS/editor cruft
 .DS_Store
 Thumbs.db
+.neon
